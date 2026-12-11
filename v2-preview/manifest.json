@@ -1,0 +1,26 @@
+{
+  "name": "Cosmic Slingshot Next",
+  "short_name": "Cosmic Slingshot",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#02050F",
+  "theme_color": "#02050F",
+  "description": "Enhanced preview edition of Cosmic Slingshot — upgraded graphics, motion FX, power-ups, and cosmic physics.",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
