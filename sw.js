@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'cosmic-slingshot-v1';
+const CACHE_NAME = 'cosmic-slingshot-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
