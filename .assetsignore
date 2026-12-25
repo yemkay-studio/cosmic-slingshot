@@ -1,0 +1,12 @@
+v2-preview/
+.git/
+.netlify/
+.cloudflare/
+node_modules/
+package.json
+package-lock.json
+cloudflare.config.ts
+.gitignore
+.assetsignore
+.DS_Store
+Thumbs.db
