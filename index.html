@@ -612,38 +612,35 @@
       touch-action: manipulation;
     }
 
-    /* FLOATING DETONATE / CLEAR SHOT BUTTON */
+    /* INVISIBLE DETONATE / CLEAR SHOT HOTSPOT */
     #clearShotBtn {
       position: fixed;
       bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
       left: 50%;
-      transform: translateX(-50%) scale(0.9);
+      transform: translateX(-50%);
       z-index: 16;
-      padding: 9px 18px;
-      min-height: 44px;
+      width: 196px;
+      height: 48px;
+      padding: 0;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(255, 77, 94, 0.92), rgba(255, 138, 60, 0.92));
-      border: 1.5px solid #FFD0D5;
-      color: #FFFFFF;
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      box-shadow: 0 0 22px rgba(255, 77, 94, 0.55), 0 6px 18px rgba(0, 0, 0, 0.5);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: transparent;
+      outline: none;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.16s ease, transform 0.16s ease;
-      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      cursor: default;
     }
 
     #clearShotBtn.show {
-      opacity: 1;
       pointer-events: auto;
-      transform: translateX(-50%) scale(1);
     }
 
-    #clearShotBtn:active { transform: translateX(-50%) scale(0.94); }
-    body.compact #clearShotBtn { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); font-size: 11.5px; padding: 6px 14px; }
+    #clearShotBtn:focus { outline: none; }
+    body.compact #clearShotBtn { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); width: 170px; height: 44px; }
 
     /* BACKDROP SELECTOR MODAL */
     .bg-modal-card {
@@ -1118,6 +1115,18 @@
       letter-spacing: 0.04em;
     }
 
+    #msgNote {
+      margin-top: 7px;
+      font-family: var(--font-mono);
+      font-size: clamp(10px, 2.3vw, 12.5px);
+      color: rgba(206, 232, 255, 0.74);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+      letter-spacing: 0.03em;
+      line-height: 1.35;
+    }
+
+    #msgNote:empty { display: none; }
+
     /* TOAST */
     #toast {
       position: fixed;
@@ -1572,13 +1581,14 @@
     <div id="pickerRow" role="radiogroup" aria-label="Select rocket marble"></div>
   </footer>
 
-  <!-- IN-FLIGHT DETONATE / CANCEL BOUNCE BUTTON -->
-  <button type="button" id="clearShotBtn" aria-label="Detonate rocket in flight and load next shot">💥 DETONATE / NEXT</button>
+  <!-- IN-FLIGHT DETONATE / CANCEL BOUNCE HOTSPOT (INVISIBLE) -->
+  <button type="button" id="clearShotBtn" aria-label="Detonate rocket in flight and load next shot"></button>
 
   <!-- CENTER-TOP MESSAGE OVERLAY -->
   <div id="msgOverlay" role="status" aria-live="polite">
     <div id="msgTitle"></div>
     <div id="msgSub"></div>
+    <div id="msgNote"></div>
   </div>
 
   <!-- SAVE TOAST -->
@@ -1706,7 +1716,7 @@
         <h3>🧭 BUTTONS &amp; SHORTCUTS</h3>
         <ul class="help-list">
           <li><strong>☰ MENU (top-right):</strong> Opens Targets, Backdrop, Jump, New Run, Save, Guide, and Settings — keeping the entire playfield clear!</li>
-          <li><strong>💥 DETONATE / NEXT:</strong> Appears while a rocket is flying — tap anytime (or press <span class="help-key">X</span> / <span class="help-key">Backspace</span>) to cancel a stray bounce and sling your next rocket immediately.</li>
+          <li><strong>Quick Detonate / Next Shot:</strong> While a rocket is flying, tap the lower-center hotspot above the rocket picker (or press <span class="help-key">X</span> / <span class="help-key">Backspace</span>) to cancel a stray bounce and sling your next rocket immediately.</li>
           <li><strong>📖 TARGETS:</strong> See all 17 cosmic targets, unlock levels, and point values.</li>
           <li><strong>🌌 BACKDROP:</strong> Choose from 8 cosmic backdrops or upload your own background photo.</li>
           <li><strong>⏭ JUMP</strong> or tap the <strong>LV</strong> badge: Jump to any level (1–999).</li>
@@ -3940,10 +3950,12 @@
     }
 
     function getGroupArc(group, level) {
-      if (group === 'A') return level <= 2 ? 0 : Math.min(16, (level - 2) * 2.2);
-      if (group === 'B') return level <= 3 ? 0 : Math.min(18, (level - 3) * 2.5);
-      if (group === 'C') return level <= 5 ? 0 : Math.min(18, (level - 5) * 3.0);
-      if (group === 'D') return level <= 9 ? 0 : Math.min(20, (level - 9) * 2.8);
+      if (level <= 10) return 0;
+      const offset = level - 10;
+      if (group === 'A') return Math.min(16, offset * 2.2);
+      if (group === 'B') return Math.min(18, offset * 2.5);
+      if (group === 'C') return Math.min(18, offset * 3.0);
+      if (group === 'D') return Math.min(20, offset * 2.8);
       return 0;
     }
 
@@ -5625,6 +5637,7 @@
     const msgOverlayEl = document.getElementById('msgOverlay');
     const msgTitleEl = document.getElementById('msgTitle');
     const msgSubEl = document.getElementById('msgSub');
+    const msgNoteEl = document.getElementById('msgNote');
     const toastEl = document.getElementById('toast');
     const jumpModalEl = document.getElementById('jumpModal');
     const jumpInputEl = document.getElementById('jumpInput');
@@ -5636,15 +5649,16 @@
     const debugHudEl = document.getElementById('debugHud');
 
     let msgTimer = null;
-    function showMessage(title, sub) {
+    function showMessage(title, sub, note) {
       msgTitleEl.textContent = title;
       msgSubEl.textContent = sub || '';
+      msgNoteEl.textContent = note || '';
       msgOverlayEl.classList.add('show');
       if (msgTimer) clearTimeout(msgTimer);
       msgTimer = setTimeout(() => {
         msgOverlayEl.classList.remove('show');
         msgTimer = null;
-      }, 1850);
+      }, note ? 2150 : 1850);
     }
 
     let toastTimer = null;
@@ -6443,6 +6457,19 @@
       }, delayMs);
     }
 
+    function getProgressionNote(completedLevel) {
+      const nextLevel = clamp(completedLevel + 1, 1, 999);
+      const curCount = getTargetCount(completedLevel);
+      const nextCount = getTargetCount(nextLevel);
+      if (nextLevel === 11) {
+        return 'Heads up: targets start moving from Level 11 — higher levels get tougher!';
+      }
+      if (nextCount > curCount) {
+        return `Next level: ${nextCount} targets · Gameplay gets harder & target count grows as levels rise`;
+      }
+      return 'Higher levels bring more targets and tougher gameplay';
+    }
+
     function handleLevelClear() {
       game.state = 'clearing';
       syncClearShotBtn();
@@ -6472,10 +6499,11 @@
       ]);
       showMessage(
         clearTitle,
-        `Shots used ${shotsUsed} / ${game.maxShots} · Accuracy ${accuracy}% · ${starStr}`
+        `Shots used ${shotsUsed} / ${game.maxShots} · Accuracy ${accuracy}% · ${starStr}`,
+        getProgressionNote(game.level)
       );
       saveProgress();
-      scheduleAdvance(2100);
+      scheduleAdvance(2400);
     }
 
     function checkOutOfShots() {
@@ -6490,9 +6518,9 @@
         t.alive = false;
         spawnParticles(t.x, t.y, 14, '#8A96A8', false);
       }
-      showMessage('SHOTS USED UP!', 'Moving to next level…');
+      showMessage('SHOTS USED UP!', 'Moving to next level…', getProgressionNote(game.level));
       saveProgress();
-      scheduleAdvance(2200);
+      scheduleAdvance(2400);
     }
 
     function newMission() {
